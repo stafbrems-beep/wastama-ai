@@ -71,22 +71,69 @@ main{
  gap:14px;
 }
 .message{
- max-width:85%;
+ max-width:90%;
  padding:13px 16px;
  border-radius:17px;
  line-height:1.6;
- white-space:pre-wrap;
  overflow-wrap:anywhere;
 }
 .user{
  background:#087cff;
  align-self:flex-end;
  border-bottom-right-radius:4px;
+ white-space:pre-wrap;
 }
 .bot{
  background:#132b4b;
  align-self:flex-start;
  border-bottom-left-radius:4px;
+ width:fit-content;
+ min-width:150px;
+}
+.bot a{
+ color:#75c5ff;
+ text-decoration:underline;
+ overflow-wrap:anywhere;
+}
+.bot a:hover{color:white}
+.copy-button{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ margin-top:12px;
+ padding:7px 11px;
+ border:1px solid #52749b;
+ border-radius:9px;
+ background:#203e63;
+ color:white;
+ font-size:12px;
+ cursor:pointer;
+}
+.copy-button:hover{background:#315984}
+.code-block{
+ margin:12px 0;
+ background:#061326;
+ border:1px solid #345477;
+ border-radius:10px;
+ overflow:hidden;
+}
+.code-heading{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:7px 10px;
+ background:#193858;
+ color:#c7ddf5;
+ font-size:12px;
+}
+.code-block pre{
+ margin:0;
+ padding:13px;
+ overflow-x:auto;
+ white-space:pre;
+ font-size:13px;
+ line-height:1.5;
+ color:#e4efff;
 }
 .composer{
  display:flex;
@@ -176,21 +223,149 @@ let busy = false;
 
 function addMessage(text,type){
  document.getElementById("welcome").style.display="none";
+
  const div=document.createElement("div");
  div.className="message "+type;
- div.textContent=text;
+
+ if(type==="user"){
+  div.textContent=text;
+ }else{
+  div.textContent=text;
+ }
+
  messages.appendChild(div);
  chat.scrollTop=chat.scrollHeight;
  return div;
 }
 
-function cleanText(text){
- return text
-  .replace(/\\([#*_[\](){}>])/g,"$1")
-  .replace(/^#{1,6}\s*/gm,"")
-  .replace(/\*\*(.*?)\*\*/g,"$1")
-  .replace(/\*(.*?)\*/g,"$1")
-  .trim();
+async function copyText(text,button){
+ try{
+  if(navigator.clipboard && window.isSecureContext){
+   await navigator.clipboard.writeText(text);
+  }else{
+   const area=document.createElement("textarea");
+   area.value=text;
+   area.style.position="fixed";
+   area.style.opacity="0";
+   document.body.appendChild(area);
+   area.select();
+   const success=document.execCommand("copy");
+   area.remove();
+   if(!success)throw new Error("Kopiëren is niet gelukt.");
+  }
+
+  const oldText=button.textContent;
+  button.textContent="✓ Gekopieerd!";
+  setTimeout(()=>button.textContent=oldText,1800);
+ }catch(error){
+  button.textContent="Kopiëren mislukt";
+ }
+}
+
+function makeCopyButton(text){
+ const button=document.createElement("button");
+ button.className="copy-button";
+ button.type="button";
+ button.textContent="📋 Kopiëren";
+ button.addEventListener("click",()=>copyText(text,button));
+ return button;
+}
+
+function addSafeLink(parent,label,url){
+ try{
+  const parsed=new URL(url);
+  if(!["http:","https:"].includes(parsed.protocol)){
+   parent.appendChild(document.createTextNode(label));
+   return;
+  }
+
+  const link=document.createElement("a");
+  link.href=parsed.href;
+  link.textContent=label;
+  link.target="_blank";
+  link.rel="noopener noreferrer";
+  parent.appendChild(link);
+ }catch(error){
+  parent.appendChild(document.createTextNode(label));
+ }
+}
+
+function appendTextWithLinks(parent,text){
+ const pattern=/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+)/g;
+ let lastIndex=0;
+ let match;
+
+ while((match=pattern.exec(text))!==null){
+  parent.appendChild(
+   document.createTextNode(text.slice(lastIndex,match.index))
+  );
+
+  if(match[1]){
+   addSafeLink(parent,match[1],match[2]);
+  }else{
+   let url=match[3];
+   let punctuation="";
+
+   while(/[.,!?;:]$/.test(url)){
+    punctuation=url.slice(-1)+punctuation;
+    url=url.slice(0,-1);
+   }
+
+   addSafeLink(parent,url,url);
+   if(punctuation){
+    parent.appendChild(document.createTextNode(punctuation));
+   }
+  }
+
+  lastIndex=pattern.lastIndex;
+ }
+
+ parent.appendChild(
+  document.createTextNode(text.slice(lastIndex))
+ );
+}
+
+function renderAnswer(container,text){
+ container.replaceChildren();
+
+ const pattern=/```([a-zA-Z0-9_-]*)\s*\n([\s\S]*?)```/g;
+ let lastIndex=0;
+ let match;
+
+ while((match=pattern.exec(text))!==null){
+  const before=text.slice(lastIndex,match.index);
+  appendTextWithLinks(container,before);
+
+  const wrapper=document.createElement("div");
+  wrapper.className="code-block";
+
+  const heading=document.createElement("div");
+  heading.className="code-heading";
+
+  const language=document.createElement("span");
+  language.textContent=match[1] || "CODE";
+
+  const code=match[2];
+
+  const copyButton=makeCopyButton(code);
+  heading.appendChild(language);
+  heading.appendChild(copyButton);
+
+  const pre=document.createElement("pre");
+  const codeElement=document.createElement("code");
+  codeElement.textContent=code;
+  pre.appendChild(codeElement);
+
+  wrapper.appendChild(heading);
+  wrapper.appendChild(pre);
+  container.appendChild(wrapper);
+
+  lastIndex=pattern.lastIndex;
+ }
+
+ appendTextWithLinks(container,text.slice(lastIndex));
+
+ container.appendChild(makeCopyButton(text));
 }
 
 async function sendMessage(){
@@ -199,6 +374,7 @@ async function sendMessage(){
 
  addMessage(text,"user");
  history.push({role:"user",content:text});
+
  input.value="";
  busy=true;
  send.disabled=true;
@@ -230,8 +406,30 @@ async function sendMessage(){
   const decoder=new TextDecoder();
   let buffer="";
 
+  function processLine(line){
+   if(!line.startsWith("data:"))return;
+
+   const data=line.slice(5).trim();
+   if(!data || data==="[DONE]")return;
+
+   try{
+    const part=JSON.parse(data);
+    const piece=
+     part.response ??
+     part.choices?.[0]?.delta?.content ??
+     "";
+
+    if(typeof piece==="string" && piece){
+     fullAnswer+=piece;
+     answerBox.textContent=fullAnswer;
+     chat.scrollTop=chat.scrollHeight;
+    }
+   }catch(error){}
+  }
+
   while(true){
    const {value,done}=await reader.read();
+
    if(done)break;
 
    buffer+=decoder.decode(value,{stream:true});
@@ -239,34 +437,22 @@ async function sendMessage(){
    buffer=lines.pop() || "";
 
    for(const line of lines){
-    if(!line.startsWith("data:"))continue;
-
-    const data=line.slice(5).trim();
-    if(!data || data==="[DONE]")continue;
-
-    try{
-     const part=JSON.parse(data);
-     const piece=
-      part.response ??
-      part.choices?.[0]?.delta?.content ??
-      "";
-
-     if(typeof piece==="string" && piece){
-      fullAnswer+=piece;
-      answerBox.textContent=cleanText(fullAnswer);
-      chat.scrollTop=chat.scrollHeight;
-     }
-    }catch(e){}
+    processLine(line);
    }
+  }
+
+  buffer+=decoder.decode();
+  if(buffer.trim()){
+   processLine(buffer);
   }
 
   if(!fullAnswer.trim()){
    throw new Error("De AI heeft geen antwoord gestuurd.");
   }
 
-  fullAnswer=cleanText(fullAnswer);
-  answerBox.textContent=fullAnswer;
+  renderAnswer(answerBox,fullAnswer);
   history.push({role:"assistant",content:fullAnswer});
+  chat.scrollTop=chat.scrollHeight;
 
  }catch(error){
   answerBox.textContent="Oeps! "+error.message;
