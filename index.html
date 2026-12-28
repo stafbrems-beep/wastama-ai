@@ -12,7 +12,7 @@ body{
  background:radial-gradient(circle at top,#123e78,#07152d 65%,#030916);
  color:white;
  font-family:Arial,sans-serif;
- height:100vh;
+ min-height:100vh;
  display:flex;
  justify-content:center;
 }
@@ -22,7 +22,7 @@ body{
  display:flex;
  flex-direction:column;
  padding:18px;
- height:100vh;
+ min-height:100vh;
 }
 header{
  display:flex;
@@ -152,7 +152,7 @@ button:disabled{opacity:.5}
 </div>
 
 <script>
-const API_ENDPOINT = "PLAK_HIER_JE_CLOUDFLARE_WORKER_URL";
+const API_ENDPOINT = "/api/chat";
 
 const input = document.getElementById("input");
 const messages = document.getElementById("messages");
@@ -187,10 +187,6 @@ async function sendMessage(){
  messages.appendChild(loading);
 
  try{
-  if(API_ENDPOINT.startsWith("PLAK_HIER")){
-   throw new Error("De AI-server is nog niet verbonden.");
-  }
-
   const response=await fetch(API_ENDPOINT,{
    method:"POST",
    headers:{"Content-Type":"application/json"},
