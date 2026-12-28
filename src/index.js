@@ -299,29 +299,76 @@ OPMAAK:
 
         if (prompt.length > 1000) {
           return Response.json(
-            { error: "Je beschrijving is te lang. Maak ze wat korter." },
+            { error: "Je beschrijving is te lang." },
             { status: 400 }
           );
         }
 
+        // STAP 1: De AI maakt een uitgebreide beeldbeschrijving.
+        let detailedPrompt = prompt;
+
+        try {
+          const enhanced = await env.AI.run(
+            "@cf/google/gemma-4-26b-a4b-it",
+            {
+              messages: [
+                {
+                  role: "system",
+                  content: "You are a professional art director. Turn the user's short image request into a very detailed English image prompt. Describe the subject, appearance, environment, background, composition, camera angle, lighting, colors, materials, atmosphere and small details. Make the image visually coherent, beautiful and professional. Do not change the requested subject. Do not add text, logos or watermarks unless requested. Return only the final image prompt."
+                },
+                {
+                  role: "user",
+                  content: "Create a detailed image prompt for: " + prompt
+                }
+              ],
+              max_tokens: 700,
+              chat_template_kwargs: {
+                enable_thinking: false
+              }
+            }
+          );
+
+          if (
+            enhanced &&
+            typeof enhanced.response === "string" &&
+            enhanced.response.trim()
+          ) {
+            detailedPrompt = enhanced.response.trim().slice(0, 2048);
+          }
+        } catch (enhanceError) {
+          // Als dit mislukt, gebruiken we de oorspronkelijke vraag.
+        }
+
+        // STAP 2: FLUX maakt de afbeelding met 8 stappen.
         const result = await env.AI.run(
           "@cf/black-forest-labs/flux-1-schnell",
           {
-            prompt: prompt,
-            steps: 4
+            prompt: detailedPrompt,
+            steps: 8
           }
         );
 
-        return new Response(result, {
+        if (!result || typeof result.image !== "string") {
+          throw new Error("De afbeeldingsgenerator gaf geen afbeelding terug.");
+        }
+
+        // STAP 3: Base64 omzetten naar echte afbeeldingsbytes.
+        const binary = atob(result.image);
+        const imageBytes = Uint8Array.from(
+          binary,
+          character => character.charCodeAt(0)
+        );
+
+        return new Response(imageBytes, {
           headers: {
-            "Content-Type": "image/png",
+            "Content-Type": "image/jpeg",
             "Cache-Control": "no-store"
           }
         });
 
       } catch (error) {
         return Response.json(
-          { error: "Afbeelding maken is niet gelukt. Probeer het later opnieuw." },
+          { error: "Afbeelding maken is niet gelukt. Probeer het opnieuw." },
           { status: 500 }
         );
       }
