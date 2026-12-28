@@ -4,8 +4,8 @@ WASTAMA – UITGEBREIDE KENNISBANK
 
 ALGEMEEN
 WASTAMA is een eigen online platform en creatief project.
-Het brengt entertainment, informatie, sport, games, quizzen,
-boeken en media samen.
+Het brengt entertainment, informatie, sport, games,
+quizzen, boeken en media samen.
 
 DE WEBSITE
 De onderdelen van WASTAMA zijn:
@@ -95,10 +95,9 @@ KARREWIET:
 Karrewiet is het jeugdjournaal van Ketnet en VRT.
 Het brengt nieuws uit België en de rest van de wereld
 op een begrijpelijke manier voor kinderen.
-Het programma legt uit wat er in de wereld gebeurt.
-Het behandelt verschillende onderwerpen:
-binnenlands nieuws, buitenlands nieuws, wetenschap,
-maatschappij, sport en verhalen van kinderen.
+Het programma behandelt binnenlands nieuws,
+buitenlands nieuws, wetenschap, maatschappij,
+sport en verhalen van kinderen.
 Karrewiet is bedoeld voor kinderen van ongeveer 9 tot 12 jaar.
 Het is een bestaand programma van Ketnet en niet van WASTAMA.
 Volgens de VRT is er van maandag tot vrijdag een nieuwe aflevering.
@@ -111,13 +110,13 @@ leg dan uit wat het programma werkelijk is.
 Zeg niet dat je niet weet of het bestaat omdat het niet in WASTAMA zit.
 Maak duidelijk of het een programma van WASTAMA is of van een andere zender.
 Verzin geen afleveringen, presentatoren of uitzenduren.
-
 `;
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // GEWONE AI-CHAT
     if (url.pathname === "/api/chat") {
       if (request.method !== "POST") {
         return Response.json(
@@ -222,8 +221,7 @@ Wanneer iemand vraagt om een game te maken:
 LINKS:
 - Geef volledige, correcte URL's wanneer je een website aanbeveelt.
 - Verzin nooit een URL.
-- Schrijf links als Markdown-links, bijvoorbeeld:
-  [Bezoek WASTAMA](https://wastama.my.canva.site/2)
+- Schrijf links als Markdown-links.
 
 OPMAAK:
 - Gebruik gewone tekst voor gewone antwoorden.
@@ -273,14 +271,123 @@ OPMAAK:
 
       } catch (error) {
         return Response.json(
-          {
-            error: "De AI-verbinding werkte niet. Probeer opnieuw."
-          },
+          { error: "De AI-verbinding werkte niet. Probeer opnieuw." },
           { status: 500 }
         );
       }
     }
 
+    // AFBEELDINGEN GENEREREN
+    if (url.pathname === "/api/image") {
+      if (request.method !== "POST") {
+        return Response.json(
+          { error: "Gebruik POST om een afbeelding te maken." },
+          { status: 405 }
+        );
+      }
+
+      try {
+        const body = await request.json();
+        const prompt = String(body.prompt || "").trim();
+
+        if (!prompt) {
+          return Response.json(
+            { error: "Beschrijf eerst welke afbeelding je wilt." },
+            { status: 400 }
+          );
+        }
+
+        if (prompt.length > 1000) {
+          return Response.json(
+            { error: "Je beschrijving is te lang. Maak ze wat korter." },
+            { status: 400 }
+          );
+        }
+
+        const result = await env.AI.run(
+          "@cf/black-forest-labs/flux-1-schnell",
+          {
+            prompt: prompt,
+            steps: 4
+          }
+        );
+
+        return new Response(result, {
+          headers: {
+            "Content-Type": "image/png",
+            "Cache-Control": "no-store"
+          }
+        });
+
+      } catch (error) {
+        return Response.json(
+          { error: "Afbeelding maken is niet gelukt. Probeer het later opnieuw." },
+          { status: 500 }
+        );
+      }
+    }
+
+    // AUTOMATISCHE CHATTITEL
+    if (url.pathname === "/api/title") {
+      if (request.method !== "POST") {
+        return Response.json(
+          { error: "Gebruik POST om een titel te maken." },
+          { status: 405 }
+        );
+      }
+
+      try {
+        const body = await request.json();
+        const question = String(body.question || "").slice(0, 1000);
+        const answer = String(body.answer || "").slice(0, 1000);
+
+        if (!question) {
+          return Response.json(
+            { error: "Geen vraag ontvangen." },
+            { status: 400 }
+          );
+        }
+
+        const result = await env.AI.run(
+          "@cf/google/gemma-4-26b-a4b-it",
+          {
+            messages: [
+              {
+                role: "system",
+                content: "Je maakt korte titels voor chats. Geef alleen een passende titel van maximaal 5 woorden. Geen aanhalingstekens en geen uitleg."
+              },
+              {
+                role: "user",
+                content: "Maak een korte titel voor deze chat.\nVraag: " +
+                  question + "\nAntwoord: " + answer
+              }
+            ],
+            max_tokens: 40,
+            chat_template_kwargs: {
+              enable_thinking: false
+            }
+          }
+        );
+
+        let title = String(result.response || "").trim();
+        title = title.replace(/^["'“”]+|["'“”]+$/g, "");
+        title = title.replace(/\s+/g, " ").slice(0, 45);
+
+        if (!title) {
+          title = question.split(/\s+/).slice(0, 5).join(" ");
+        }
+
+        return Response.json({ title });
+
+      } catch (error) {
+        return Response.json(
+          { error: "De chattitel kon niet worden gemaakt." },
+          { status: 500 }
+        );
+      }
+    }
+
+    // WEBSITE TONEN
     return env.ASSETS.fetch(request);
   }
 };
