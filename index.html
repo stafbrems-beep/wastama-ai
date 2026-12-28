@@ -10,12 +10,11 @@
 body{margin:0;background:radial-gradient(circle at top,#123e78,#07152d 65%,#030916);color:#fff;font-family:Arial,sans-serif;height:100vh;overflow:hidden}
 button{border:0;border-radius:10px;background:#087cff;color:#fff;padding:10px 13px;cursor:pointer;font-size:14px}
 button:disabled{opacity:.5;cursor:default}
-a{color:#75c5ff}
 .app{height:100vh;display:flex}
 .sidebar{width:260px;flex-shrink:0;background:#081a31;border-right:1px solid #29496e;padding:15px;display:flex;flex-direction:column;gap:10px;transition:width .2s,padding .2s;overflow:hidden}
 .sidebar.collapsed{width:0;padding:0;border:0}
 .brand{display:flex;align-items:center;gap:10px;padding:8px;white-space:nowrap}
-.brand img{width:43px;height:43px;object-fit:contain;border-radius:50%}
+.brand img{width:48px;height:48px;object-fit:contain;flex-shrink:0}
 .brand strong{font-size:19px}
 .sidebutton{width:100%;text-align:left;background:#132e50;margin-bottom:3px;white-space:nowrap}
 .sidebutton:hover,.chatitem:hover{background:#1b416b}
@@ -23,7 +22,14 @@ a{color:#75c5ff}
 .chatlist{overflow-y:auto;flex:1}
 .chatitem{display:flex;align-items:center;gap:7px;padding:9px;border-radius:9px;cursor:pointer;color:#d9eaff;font-size:13px;margin:3px 0;white-space:nowrap}
 .chatitem.active{background:#174a7d}
+.chatitem.pinned .chatname:before{content:"📌 "}
 .chatname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.chat-actions{position:relative;flex:0 0 auto}
+.chat-menu-button{background:transparent;padding:3px 7px;font-size:19px;line-height:1;color:#b9d5f5}
+.chat-menu-button:hover{background:#31577e}
+.chat-menu{position:absolute;right:0;top:28px;z-index:20;min-width:175px;padding:5px;background:#102b4b;border:1px solid #41658c;border-radius:10px;box-shadow:0 8px 24px #0009}
+.chat-menu button{display:block;width:100%;text-align:left;background:transparent;padding:9px;border-radius:7px;font-size:13px}
+.chat-menu button:hover{background:#244d75}
 .folderitem{color:#9fcaff;font-size:13px;padding:8px 5px;cursor:pointer;white-space:nowrap}
 .folderitem.active{background:#173c63;border-radius:8px}
 .main{flex:1;min-width:0;display:flex;flex-direction:column;height:100vh}
@@ -32,7 +38,7 @@ header h1{font-size:18px;margin:0;flex:1}
 .secondary{background:#193858}
 main{flex:1;overflow-y:auto;padding:20px}
 .welcome{text-align:center;margin:35px auto;max-width:500px}
-.mascot{width:115px;height:115px;object-fit:contain;display:block;margin:0 auto 12px}
+.mascot{width:180px;height:150px;object-fit:contain;display:block;margin:0 auto 12px}
 .welcome h2{font-size:25px}
 .welcome p{color:#b4c9e5;line-height:1.6}
 .messages{display:flex;flex-direction:column;gap:14px;max-width:900px;margin:auto}
@@ -59,45 +65,33 @@ main{padding:12px}
 </style>
 </head>
 <body>
-
 <div class="app">
 <aside class="sidebar" id="sidebar">
-
  <div class="brand">
-  <img src="https://ct3yrdgy2gqk3s6y.canvacode.com/codelet/eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIiwia2lkIjoia2V5In0..DPbedkr4s1DmY1yw.wi-6qVZhFxy7ChVra9DPA_z6arXDcPVHuaCSJW3u0vRUqOC3uUceNJh_aYsE2oKB7vItf7xPxy_JoVPF0j8jlxmZBzJTdzB5hxIX_diR3mM5MuRu5mbNbaNG6dlFvGPEqRaa3HEQlPgaJJmoYPXl8XOPUh_Cj4hC0yZ-ugVuLHoa78H3QwOUnq4-rwQ75hK5akBGX-5_UjV5_PXGyzVq3qmSb3NFkzZEXgrQFX6W04iNO537STMykxuDssQ1nHOXudowzhJpGrA_fEq_487WJeeU0A_PwGu-FvQEsbOxhWFpIKYqPydtwek3Qfyr88fhbWWAgpgUXADYEKxVY0YpYW237Ca7XTs6HxKg3iFp6DNu5fPTBmYsLnF14-7vRfDxVeU7_m3Q4LXc_OvqqCX9WTL9b82iGirkPioK0UPCAkYMNv1EqwLhMKaCyv1D1cZQteinoMzt89kdo-uY1OPbCXQ9Zs11-UYCzE-uy79L7LarCWUHa9GpmvE8qw.AJm9lw-eAdNHioSgvFkrgg/_assets/MAHd1OWnFpA/1" alt="WASTAMA planeetje">
+  <img src="wastama-ai.webp" alt="WASTAMA AI-planeetje">
   <strong>WASTAMA AI</strong>
  </div>
-
  <button class="sidebutton" id="newChat">＋　Nieuwe chat</button>
  <button class="sidebutton" id="newFolder">📁　Nieuwe map</button>
  <button class="sidebutton" id="moveChat">↗　Chat verplaatsen</button>
-
  <div class="sideheading">MAPPEN</div>
  <div id="folderList"></div>
-
  <div class="sideheading">CHATS</div>
  <div class="chatlist" id="chatList"></div>
 </aside>
-
 <section class="main">
  <header>
   <button class="secondary" id="toggleSidebar">☰</button>
-  <h1>WASTAMA AI 💙</h1>
+  <h1>WASTAMA AI</h1>
  </header>
-
  <main id="chat">
   <div class="welcome" id="welcome">
-   <img
-    class="mascot"
-    src="https://ct3yrdgy2gqk3s6y.canvacode.com/codelet/eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIiwia2lkIjoia2V5In0..DPbedkr4s1DmY1yw.wi-6qVZhFxy7ChVra9DPA_z6arXDcPVHuaCSJW3u0vRUqOC3uUceNJh_aYsE2oKB7vItf7xPxy_JoVPF0j8jlxmZBzJTdzB5hxIX_diR3mM5MuRu5mbNbaNG6dlFvGPEqRaa3HEQlPgaJJmoYPXl8XOPUh_Cj4hC0yZ-ugVuLHoa78H3QwOUnq4-rwQ75hK5akBGX-5_UjV5_PXGyzVq3qmSb3NFkzZEXgrQFX6W04iNO537STMykxuDssQ1nHOXudowzhJpGrA_fEq_487WJeeU0A_PwGu-FvQEsbOxhWFpIKYqPydtwek3Qfyr88fhbWWAgpgUXADYEKxVY0YpYW237Ca7XTs6HxKg3iFp6DNu5fPTBmYsLnF14-7vRfDxVeU7_m3Q4LXc_OvqqCX9WTL9b82iGirkPioK0UPCAkYMNv1EqwLhMKaCyv1D1cZQteinoMzt89kdo-uY1OPbCXQ9Zs11-UYCzE-uy79L7LarCWUHa9GpmvE8qw.AJm9lw-eAdNHioSgvFkrgg/_assets/MAHd1OWnFpA/1"
-    alt="WASTAMA planeetje"
-   >
+   <img class="mascot" src="wastama-ai.webp" alt="WASTAMA AI-planeetje">
    <h2>Hey! Ik ben WASTAMA AI!</h2>
    <p>Vraag me gerust alles! Ik help met school, games, verhalen, wetenschap, sport en nog veel meer.</p>
   </div>
   <div class="messages" id="messages"></div>
  </main>
-
  <div class="composer-area">
   <div class="composer">
    <textarea id="input" placeholder="Stel mij een vraag..." rows="1"></textarea>
@@ -124,7 +118,7 @@ let activeChatId=null;
 let busy=false;
 let selectedFolder=null;
 
-function id(){
+function makeId(){
  return Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 }
 
@@ -149,10 +143,8 @@ function load(){
   chats=[];
   folders=[];
  }
-
  if(!Array.isArray(chats))chats=[];
  if(!Array.isArray(folders))folders=[];
-
  if(!chats.length){
   createChat();
  }else{
@@ -163,7 +155,7 @@ function load(){
 
 function createChat(){
  const c={
-  id:id(),
+  id:makeId(),
   title:"Nieuwe chat",
   messages:[],
   folderId:null,
@@ -186,7 +178,13 @@ function renderLists(){
  const cl=document.getElementById("chatList");
  cl.replaceChildren();
 
- const visible=chats.filter(c=>!selectedFolder||c.folderId===selectedFolder);
+ const visible=chats
+  .filter(c=>!selectedFolder||c.folderId===selectedFolder)
+  .slice()
+  .sort((a,b)=>
+   Number(!!b.pinned)-Number(!!a.pinned)||
+   (b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0)
+  );
 
  if(!visible.length){
   const p=document.createElement("div");
@@ -197,15 +195,73 @@ function renderLists(){
 
  visible.forEach(c=>{
   const el=document.createElement("div");
-  el.className="chatitem"+(c.id===activeChatId?" active":"");
+  el.className="chatitem"+
+   (c.id===activeChatId?" active":"")+
+   (c.pinned?" pinned":"");
+
   const name=document.createElement("span");
   name.className="chatname";
-  name.textContent=c.title;
+  name.textContent=c.title||"Nieuwe chat";
+  name.title=name.textContent;
+
   el.append("💬",name);
   el.onclick=()=>{
    activeChatId=c.id;
    renderAll();
   };
+
+  const actions=document.createElement("div");
+  actions.className="chat-actions";
+
+  const trigger=document.createElement("button");
+  trigger.className="chat-menu-button";
+  trigger.type="button";
+  trigger.textContent="⋯";
+  trigger.title="Chatopties";
+  trigger.setAttribute("aria-label","Chatopties");
+
+  const menu=document.createElement("div");
+  menu.className="chat-menu";
+  menu.hidden=true;
+
+  trigger.onclick=e=>{
+   e.stopPropagation();
+   document.querySelectorAll(".chat-menu").forEach(m=>{
+    if(m!==menu)m.hidden=true;
+   });
+   menu.hidden=!menu.hidden;
+  };
+
+  menu.onclick=e=>e.stopPropagation();
+
+  function option(label,fn){
+   const b=document.createElement("button");
+   b.type="button";
+   b.textContent=label;
+   b.onclick=()=>{
+    menu.hidden=true;
+    fn();
+   };
+   menu.append(b);
+  }
+
+  option("✏️ Hernoemen",()=>renameChat(c));
+
+  option(
+   c.pinned?"📌 Losmaken":"📌 Vastzetten",
+   ()=>{
+    c.pinned=!c.pinned;
+    c.updatedAt=Date.now();
+    save();
+    renderLists();
+   }
+  );
+
+  option("📁 Verplaatsen naar map",()=>moveSpecificChat(c));
+  option("🗑️ Verwijderen",()=>deleteChat(c));
+
+  actions.append(trigger,menu);
+  el.append(actions);
   cl.append(el);
  });
 
@@ -223,7 +279,8 @@ function renderLists(){
 
  folders.forEach(f=>{
   const el=document.createElement("div");
-  el.className="folderitem"+(selectedFolder===f.id?" active":"");
+  el.className="folderitem"+
+   (selectedFolder===f.id?" active":"");
   el.textContent="📁 "+f.name;
   el.onclick=()=>{
    selectedFolder=f.id;
@@ -231,6 +288,72 @@ function renderLists(){
   };
   fl.append(el);
  });
+}
+
+function renameChat(c){
+ const name=prompt("Nieuwe naam voor deze chat:",c.title||"");
+ if(name===null)return;
+ const clean=name.trim();
+ if(!clean){
+  alert("De chatnaam mag niet leeg zijn.");
+  return;
+ }
+ c.title=clean.slice(0,60);
+ c.updatedAt=Date.now();
+ save();
+ renderLists();
+}
+
+function deleteChat(c){
+ if(!confirm(
+  'Weet je zeker dat je de chat "'+
+  (c.title||"Nieuwe chat")+
+  '" wilt verwijderen? Dit kan niet ongedaan worden gemaakt.'
+ ))return;
+
+ chats=chats.filter(x=>x.id!==c.id);
+
+ if(activeChatId===c.id){
+  activeChatId=chats[0]?.id||null;
+ }
+
+ if(!chats.length){
+  createChat();
+ }else{
+  save();
+  renderAll();
+ }
+}
+
+function moveSpecificChat(c){
+ if(!folders.length){
+  alert("Maak eerst een map aan.");
+  return;
+ }
+
+ const choices=[
+  {id:null,name:"Geen map"},
+  ...folders
+ ];
+
+ const answer=prompt(
+  "Typ het nummer van de map waar je deze chat naartoe wilt verplaatsen:\n"+
+  choices.map((f,i)=>(i+1)+". "+f.name).join("\n")
+ );
+
+ if(answer===null)return;
+
+ const n=Number(answer);
+ if(!Number.isInteger(n)||n<1||n>choices.length){
+  alert("Kies een geldig nummer.");
+  return;
+ }
+
+ c.folderId=choices[n-1].id;
+ selectedFolder=null;
+ c.updatedAt=Date.now();
+ save();
+ renderLists();
 }
 
 function renderChat(){
@@ -243,9 +366,15 @@ function renderChat(){
  }
 
  welcome.style.display="none";
+
  c.messages.forEach(m=>{
-  addMessage(m.content,m.role==="user"?"user":"bot",false);
+  addMessage(
+   m.content,
+   m.role==="user"?"user":"bot",
+   false
+  );
  });
+
  chat.scrollTop=chat.scrollHeight;
 }
 
@@ -293,17 +422,17 @@ function addSafeLink(parent,label,url){
 
 function appendLinks(parent,text){
  const re=/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+)/g;
- let pos=0;
- let m;
+ let pos=0,m;
 
  while((m=re.exec(text))){
-  parent.append(document.createTextNode(text.slice(pos,m.index)));
+  parent.append(
+   document.createTextNode(text.slice(pos,m.index))
+  );
 
   if(m[1]){
    addSafeLink(parent,m[1],m[2]);
   }else{
-   let url=m[3];
-   let punct="";
+   let url=m[3],punct="";
    while(/[.,!?;:]$/.test(url)){
     punct=url.slice(-1)+punct;
     url=url.slice(0,-1);
@@ -311,8 +440,10 @@ function appendLinks(parent,text){
    addSafeLink(parent,url,url);
    if(punct)parent.append(document.createTextNode(punct));
   }
+
   pos=re.lastIndex;
  }
+
  parent.append(document.createTextNode(text.slice(pos)));
 }
 
@@ -320,6 +451,7 @@ function copyButton(text){
  const b=document.createElement("button");
  b.className="copy-button";
  b.textContent="📋 Kopiëren";
+
  b.onclick=async()=>{
   try{
    await navigator.clipboard.writeText(text);
@@ -328,15 +460,15 @@ function copyButton(text){
    b.textContent="Kopiëren mislukt";
   }
  };
+
  return b;
 }
 
 function renderAnswer(container,text){
  container.replaceChildren();
+
  const re=/```([a-zA-Z0-9_-]*)\s*\n([\s\S]*?)```/g;
- let pos=0;
- let m;
- let hasCode=false;
+ let pos=0,m,hasCode=false;
 
  while((m=re.exec(text))){
   hasCode=true;
@@ -344,8 +476,10 @@ function renderAnswer(container,text){
 
   const wrap=document.createElement("div");
   wrap.className="code-block";
+
   const head=document.createElement("div");
   head.className="code-heading";
+
   const lang=document.createElement("span");
   lang.textContent=m[1]||"CODE";
   head.append(lang,copyButton(m[2]));
@@ -354,6 +488,7 @@ function renderAnswer(container,text){
   const code=document.createElement("code");
   code.textContent=m[2];
   pre.append(code);
+
   wrap.append(head,pre);
   container.append(wrap);
   pos=re.lastIndex;
@@ -389,7 +524,7 @@ async function sendMessage(){
   const response=await fetch("/api/chat",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message:text,history:history})
+   body:JSON.stringify({message:text,history})
   });
 
   if(!response.ok){
@@ -398,12 +533,13 @@ async function sendMessage(){
    throw new Error(d.error||"De AI-server antwoordde niet.");
   }
 
-  if(!response.body)throw new Error("Geen antwoord ontvangen van de server.");
+  if(!response.body){
+   throw new Error("Geen antwoord ontvangen van de server.");
+  }
 
   const reader=response.body.getReader();
   const decoder=new TextDecoder();
-  let buffer="";
-  let full="";
+  let buffer="",full="";
 
   function processLine(s){
    if(!s.startsWith("data:"))return;
@@ -413,6 +549,7 @@ async function sendMessage(){
    try{
     const p=JSON.parse(data);
     const piece=p.response??p.choices?.[0]?.delta?.content??"";
+
     if(piece){
      full+=piece;
      answer.textContent=full;
@@ -424,6 +561,7 @@ async function sendMessage(){
   while(true){
    const {value,done}=await reader.read();
    if(done)break;
+
    buffer+=decoder.decode(value,{stream:true});
    const lines=buffer.split("\n");
    buffer=lines.pop()||"";
@@ -433,10 +571,16 @@ async function sendMessage(){
   buffer+=decoder.decode();
   if(buffer.trim())processLine(buffer);
 
-  if(!full.trim())throw new Error("De AI heeft geen antwoord gestuurd.");
+  if(!full.trim()){
+   throw new Error("De AI heeft geen antwoord gestuurd.");
+  }
 
   renderAnswer(answer,full);
-  c.messages.push({role:"assistant",content:full});
+
+  c.messages.push({
+   role:"assistant",
+   content:full
+  });
 
   if(c.title==="Nieuwe chat"){
    await setAutomaticTitle(c,text,full);
@@ -455,21 +599,47 @@ async function sendMessage(){
  }
 }
 
+function makeReadableTitle(question,answer){
+ const q=question
+  .replace(/https?:\/\/\S+/g,"")
+  .replace(/[\n\r]+/g," ")
+  .replace(/\s+/g," ")
+  .trim();
+
+ const first=q.split(/[.!?]/)[0].trim();
+
+ if(first.length>=4){
+  return first.length>48?
+   first.slice(0,47).trim()+"…":first;
+ }
+
+ const a=answer
+  .replace(/```[\s\S]*?```/g," ")
+  .replace(/\s+/g," ")
+  .trim();
+
+ return a?
+  "Chat: "+a.slice(0,38).trim()+(a.length>38?"…"):
+  "Nieuwe chat";
+}
+
 async function setAutomaticTitle(c,question,answer){
- let title=question.replace(/\s+/g," ").trim();
- if(title.length>32)title=title.slice(0,32).trim()+"…";
- c.title=title||"Nieuwe chat";
+ c.title=makeReadableTitle(question,answer);
+ save();
+ renderLists();
 
  try{
   const r=await fetch("/api/title",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({question:question,answer:answer})
+   body:JSON.stringify({question,answer})
   });
 
   if(r.ok){
    const d=await r.json();
-   if(d.title)c.title=String(d.title).slice(0,45);
+   if(d.title&&String(d.title).trim()){
+    c.title=String(d.title).trim().slice(0,60);
+   }
   }
  }catch(e){}
 
@@ -480,32 +650,23 @@ async function setAutomaticTitle(c,question,answer){
 function createFolder(){
  const name=prompt("Hoe wil je de map noemen?");
  if(!name||!name.trim())return;
- folders.push({id:id(),name:name.trim().slice(0,35)});
+
+ folders.push({
+  id:makeId(),
+  name:name.trim().slice(0,35)
+ });
+
  save();
  renderLists();
 }
 
 function moveChat(){
  const c=activeChat();
- if(!c)return;
-
- const choices=["Geen map",...folders.map(f=>f.name)];
- const answer=prompt(
-  "Naar welke map wil je deze chat verplaatsen?\n"+
-  choices.map((x,i)=>(i+1)+". "+x).join("\n")
- );
-
- if(answer===null)return;
- const n=Number(answer);
-
- if(!Number.isInteger(n)||n<1||n>choices.length){
-  alert("Kies een geldig nummer.");
+ if(!c){
+  alert("Er is geen actieve chat.");
   return;
  }
-
- c.folderId=n===1?null:folders[n-2].id;
- save();
- renderLists();
+ moveSpecificChat(c);
 }
 
 document.getElementById("newChat").onclick=createChat;
@@ -516,13 +677,19 @@ document.getElementById("toggleSidebar").onclick=()=>{
  sidebar.classList.toggle("collapsed");
 };
 
-document.getElementById("send").onclick=sendMessage;
+send.onclick=sendMessage;
 
 input.addEventListener("keydown",e=>{
  if(e.key==="Enter"&&!e.shiftKey){
   e.preventDefault();
   sendMessage();
  }
+});
+
+document.addEventListener("click",()=>{
+ document.querySelectorAll(".chat-menu").forEach(m=>{
+  m.hidden=true;
+ });
 });
 
 load();
