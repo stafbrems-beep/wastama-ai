@@ -1,4 +1,3 @@
-
 const wastamaKnowledge = `
 WASTAMA – UITGEBREIDE KENNISBANK
 
@@ -277,7 +276,7 @@ OPMAAK:
       }
     }
 
-    // AFBEELDINGEN GENEREREN
+    // AFBEELDINGEN GENEREREN - VERBETERDE PROMPT
     if (url.pathname === "/api/image") {
       if (request.method !== "POST") {
         return Response.json(
@@ -304,46 +303,99 @@ OPMAAK:
           );
         }
 
-        // STAP 1: De AI maakt een uitgebreide beeldbeschrijving.
-        let detailedPrompt = prompt;
+        // STAP 1: AI werkt de opdracht zorgvuldig uit.
+        let detailedPrompt = "";
 
-        try {
-          const enhanced = await env.AI.run(
-            "@cf/google/gemma-4-26b-a4b-it",
-            {
-              messages: [
-                {
-                  role: "system",
-                  content: "You are a professional art director. Turn the user's short image request into a very detailed English image prompt. Describe the subject, appearance, environment, background, composition, camera angle, lighting, colors, materials, atmosphere and small details. Make the image visually coherent, beautiful and professional. Do not change the requested subject. Do not add text, logos or watermarks unless requested. Return only the final image prompt."
-                },
-                {
-                  role: "user",
-                  content: "Create a detailed image prompt for: " + prompt
-                }
-              ],
-              max_tokens: 700,
-              chat_template_kwargs: {
-                enable_thinking: false
+        const enhanced = await env.AI.run(
+          "@cf/google/gemma-4-26b-a4b-it",
+          {
+            messages: [
+              {
+                role: "system",
+                content: `
+You are a professional image-prompt writer.
+
+Your most important rule:
+NEVER change, replace, ignore or reinterpret the user's main subject.
+
+You must identify the exact main subject requested by the user.
+The subject must remain exactly the same in the final image prompt.
+
+Examples:
+- If the user asks for a unicorn, the subject MUST be a unicorn.
+- If the user asks for a dragon, the subject MUST be a dragon.
+- If the user asks for a dog, the subject MUST be a dog.
+- Never turn an animal into another animal.
+- Never replace the subject with a landscape, moon, bridge, person or unrelated object.
+
+Write a detailed English image prompt.
+Describe:
+- The exact main subject.
+- Its appearance, shape, colours and details.
+- Its position in the image.
+- The requested background.
+- Lighting, camera angle and atmosphere.
+- A coherent artistic style.
+
+Keep every requested object and detail.
+Do not invent a different main subject.
+Do not add unrelated objects.
+Do not add text, logos or watermarks unless requested.
+
+The user's original request is the most important instruction.
+Return only the final image prompt.
+`
+              },
+              {
+                role: "user",
+                content: `
+Original user request:
+"${prompt}"
+
+Write a detailed image prompt.
+The main subject MUST match the original request exactly.
+Do not replace it with anything else.
+`
               }
+            ],
+            max_tokens: 900,
+            chat_template_kwargs: {
+              enable_thinking: true
             }
-          );
-
-          if (
-            enhanced &&
-            typeof enhanced.response === "string" &&
-            enhanced.response.trim()
-          ) {
-            detailedPrompt = enhanced.response.trim().slice(0, 2048);
           }
-        } catch (enhanceError) {
-          // Als dit mislukt, gebruiken we de oorspronkelijke vraag.
+        );
+
+        if (
+          enhanced &&
+          typeof enhanced.response === "string" &&
+          enhanced.response.trim()
+        ) {
+          detailedPrompt = enhanced.response.trim().slice(0, 3000);
         }
 
-        // STAP 2: FLUX maakt de afbeelding met 8 stappen.
+        // STAP 2: De oorspronkelijke opdracht blijft altijd behouden.
+        // Zo kan de extra beschrijving de hoofdopdracht niet zomaar vervangen.
+        const finalPrompt = `
+IMPORTANT: Follow the user's original request exactly.
+The exact original request is:
+"${prompt}"
+
+The main subject must be exactly what the user requested.
+Do not replace, change or remove the main subject.
+Do not create a different animal, object, person or scene.
+
+Additional detailed description:
+${detailedPrompt || prompt}
+
+Create one coherent image that follows the original request.
+The original request has priority over every additional description.
+`;
+
+        // STAP 3: Afbeelding genereren.
         const result = await env.AI.run(
           "@cf/black-forest-labs/flux-1-schnell",
           {
-            prompt: detailedPrompt,
+            prompt: finalPrompt,
             steps: 8
           }
         );
@@ -352,7 +404,7 @@ OPMAAK:
           throw new Error("De afbeeldingsgenerator gaf geen afbeelding terug.");
         }
 
-        // STAP 3: Base64 omzetten naar echte afbeeldingsbytes.
+        // STAP 4: Base64 omzetten naar afbeeldingsbytes.
         const binary = atob(result.image);
         const imageBytes = Uint8Array.from(
           binary,
