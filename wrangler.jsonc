@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WASTAMA AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:radial-gradient(circle at top,#123e78,#07152d 65%,#030916);
+ color:white;
+ font-family:Arial,sans-serif;
+ height:100vh;
+ display:flex;
+ justify-content:center;
+}
+.app{
+ width:100%;
+ max-width:850px;
+ display:flex;
+ flex-direction:column;
+ padding:18px;
+ height:100vh;
+}
+header{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ border-bottom:1px solid #29496e;
+ padding:10px;
+}
+.logo{
+ width:55px;height:55px;border-radius:50%;
+ background:#087cff;display:grid;place-items:center;
+ font-size:30px;
+}
+header h1{font-size:21px;margin:0}
+header p{font-size:12px;color:#a8c7eb;margin:4px 0}
+main{flex:1;overflow-y:auto;padding:20px 5px}
+.welcome{text-align:center;margin:35px auto;max-width:500px}
+.planet{font-size:85px;margin-bottom:10px}
+.welcome h2{font-size:25px}
+.welcome p{color:#b4c9e5;line-height:1.6}
+.messages{display:flex;flex-direction:column;gap:14px}
+.message{
+ max-width:85%;padding:13px 16px;border-radius:17px;
+ line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.user{background:#087cff;align-self:flex-end;border-bottom-right-radius:4px}
+.bot{background:#132b4b;align-self:flex-start;border-bottom-left-radius:4px}
+.composer{
+ display:flex;gap:10px;background:#102440;padding:10px;
+ border:1px solid #31547c;border-radius:20px;
+}
+textarea{
+ flex:1;resize:none;border:0;outline:none;background:transparent;
+ color:white;font-size:16px;padding:10px;min-height:40px;max-height:130px;
+}
+button{
+ border:0;border-radius:14px;background:#087cff;color:white;
+ padding:12px 17px;font-size:18px;cursor:pointer;
+}
+button:disabled{opacity:.5}
+.footer{text-align:center;color:#829bbd;font-size:11px;padding:10px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="logo">🌍</div>
+ <div>
+  <h1>WASTAMA AI</h1>
+  <p>Jouw slimme AI-assistent 💙</p>
+ </div>
+</header>
+
+<main id="chat">
+ <div class="welcome" id="welcome">
+  <div class="planet">🌍</div>
+  <h2>Hey! Ik ben WASTAMA AI!</h2>
+  <p>
+   Vraag me gerust alles!
+   Ik help je met school, games, verhalen,
+   wetenschap, sport en nog veel meer.
+  </p>
+ </div>
+ <div class="messages" id="messages"></div>
+</main>
+
+<div class="composer">
+ <textarea id="input" placeholder="Stel mij een vraag..."></textarea>
+ <button id="send">➤</button>
+</div>
+<div class="footer">WASTAMA AI · Jouw slimme assistent</div>
+</div>
+
+<script>
+const API_ENDPOINT = "/api/chat";
+
+const input = document.getElementById("input");
+const messages = document.getElementById("messages");
+const send = document.getElementById("send");
+const chat = document.getElementById("chat");
+
+let history = [];
+let busy = false;
+
+function addMessage(text,type){
+ document.getElementById("welcome").style.display="none";
+ const div=document.createElement("div");
+ div.className="message "+type;
+ div.textContent=text;
+ messages.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+async function sendMessage(){
+ const text=input.value.trim();
+ if(!text || busy)return;
+
+ addMessage(text,"user");
+ history.push({role:"user",content:text});
+ input.value="";
+ busy=true;
+ send.disabled=true;
+
+ const loading=document.createElement("div");
+ loading.className="message bot";
+ loading.textContent="WASTAMA AI denkt na... 💭";
+ messages.appendChild(loading);
+
+ try{
+  const response=await fetch(API_ENDPOINT,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    message:text,
+    history:history.slice(-20)
+   })
+  });
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "Er ging iets mis.");
+  }
+
+  if(typeof data.reply!=="string"){
+   throw new Error("Geen geldig AI-antwoord ontvangen.");
+  }
+
+  loading.remove();
+  addMessage(data.reply,"bot");
+  history.push({role:"assistant",content:data.reply});
+
+ }catch(error){
+  loading.remove();
+  addMessage("Oeps! "+error.message,"bot");
+ }finally{
+  busy=false;
+  send.disabled=false;
+  input.focus();
+ }
+}
+
+send.addEventListener("click",sendMessage);
+
+input.addEventListener("keydown",function(e){
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+});
+</script>
+</body>
+</html>
