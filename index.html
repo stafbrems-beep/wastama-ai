@@ -10,6 +10,7 @@
 body{margin:0;background:radial-gradient(circle at top,#123e78,#07152d 65%,#030916);color:white;font-family:Arial,sans-serif;height:100vh;overflow:hidden}
 button{border:0;border-radius:10px;background:#087cff;color:white;padding:10px 13px;cursor:pointer;font-size:14px}
 button:disabled{opacity:.5;cursor:default}
+a{color:#75c5ff}
 .app{height:100vh;display:flex}
 .sidebar{width:260px;flex-shrink:0;background:#081a31;border-right:1px solid #29496e;padding:15px;display:flex;flex-direction:column;gap:10px;transition:width .2s,padding .2s;overflow:hidden}
 .sidebar.collapsed{width:0;padding:0;border:0}
@@ -44,6 +45,10 @@ main{flex:1;overflow-y:auto;padding:20px}
 .code-heading{display:flex;justify-content:space-between;padding:7px 10px;background:#193858;color:#c7ddf5;font-size:12px}
 .code-block pre{margin:0;padding:13px;overflow-x:auto;white-space:pre;font-size:13px;line-height:1.5}
 .generated-image{display:block;max-width:100%;width:min(500px,100%);border-radius:12px;margin-top:10px}
+.image-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.image-actions a,.image-actions button{display:inline-block;padding:8px 11px;border-radius:9px;font-size:12px;text-decoration:none}
+.image-actions a{background:#087cff;color:white}
+.image-actions button{background:#203e63;border:1px solid #52749b}
 .composer-area{padding:12px 18px 5px}
 .composer{display:flex;gap:10px;background:#102440;padding:10px;border:1px solid #31547c;border-radius:18px;max-width:900px;margin:auto}
 textarea{flex:1;resize:none;border:0;outline:none;background:transparent;color:white;font-size:16px;padding:10px;min-height:42px;max-height:130px}
@@ -115,6 +120,8 @@ textarea{flex:1;resize:none;border:0;outline:none;background:transparent;color:w
 </div>
 
 <script>
+"use strict";
+
 const input=document.getElementById("input");
 const messages=document.getElementById("messages");
 const send=document.getElementById("send");
@@ -128,223 +135,744 @@ let activeChatId=null;
 let busy=false;
 let selectedFolder=null;
 
-function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
-function activeChat(){return chats.find(c=>c.id===activeChatId)}
+function id(){
+ return Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+}
+
+function activeChat(){
+ return chats.find(c=>c.id===activeChatId);
+}
+
 function save(){
  try{
   localStorage.setItem("wastama_chats_v1",JSON.stringify(chats));
   localStorage.setItem("wastama_folders_v1",JSON.stringify(folders));
- }catch(e){alert("Opslaan is niet gelukt. Misschien is je browseropslag vol.");}
+ }catch(e){
+  alert("Opslaan is niet gelukt. Misschien is je browseropslag vol.");
+ }
 }
+
 function load(){
  try{
   chats=JSON.parse(localStorage.getItem("wastama_chats_v1")||"[]");
   folders=JSON.parse(localStorage.getItem("wastama_folders_v1")||"[]");
- }catch(e){chats=[];folders=[];}
+ }catch(e){
+  chats=[];
+  folders=[];
+ }
  if(!Array.isArray(chats))chats=[];
  if(!Array.isArray(folders))folders=[];
  if(!chats.length)createChat();
- else{activeChatId=chats[0].id;renderAll();}
+ else{
+  activeChatId=chats[0].id;
+  renderAll();
+ }
 }
+
 function createChat(){
- const c={id:id(),title:"Nieuwe chat",messages:[],folderId:null,createdAt:Date.now()};
- chats.unshift(c);activeChatId=c.id;selectedFolder=null;save();renderAll();input.focus();
+ const c={
+  id:id(),
+  title:"Nieuwe chat",
+  messages:[],
+  folderId:null,
+  createdAt:Date.now()
+ };
+ chats.unshift(c);
+ activeChatId=c.id;
+ selectedFolder=null;
+ save();
+ renderAll();
+ input.focus();
 }
-function renderAll(){renderLists();renderChat();}
+
+function renderAll(){
+ renderLists();
+ renderChat();
+}
+
 function renderLists(){
- const cl=document.getElementById("chatList");cl.replaceChildren();
+ const cl=document.getElementById("chatList");
+ cl.replaceChildren();
+
  const visible=chats.filter(c=>!selectedFolder||c.folderId===selectedFolder);
- if(!visible.length){const p=document.createElement("div");p.className="empty";p.textContent="Nog geen chats";cl.append(p);}
+
+ if(!visible.length){
+  const p=document.createElement("div");
+  p.className="empty";
+  p.textContent="Nog geen chats";
+  cl.append(p);
+ }
+
  visible.forEach(c=>{
-  const el=document.createElement("div");el.className="chatitem"+(c.id===activeChatId?" active":"");
-  const name=document.createElement("span");name.className="chatname";name.textContent=c.title;
-  const icon=document.createElement("span");icon.textContent="💬";
-  el.append(icon,name);el.title=c.title;el.onclick=()=>{activeChatId=c.id;renderAll();};
+  const el=document.createElement("div");
+  el.className="chatitem"+(c.id===activeChatId?" active":"");
+
+  const name=document.createElement("span");
+  name.className="chatname";
+  name.textContent=c.title;
+
+  const icon=document.createElement("span");
+  icon.textContent="💬";
+
+  el.append(icon,name);
+  el.title=c.title;
+  el.onclick=()=>{
+   activeChatId=c.id;
+   renderAll();
+  };
   cl.append(el);
  });
- const fl=document.getElementById("folderList");fl.replaceChildren();
- const all=document.createElement("div");all.className="folderitem"+(!selectedFolder?" active":"");all.textContent="📚 Alle chats";all.onclick=()=>{selectedFolder=null;renderLists();};fl.append(all);
+
+ const fl=document.getElementById("folderList");
+ fl.replaceChildren();
+
+ const all=document.createElement("div");
+ all.className="folderitem"+(!selectedFolder?" active":"");
+ all.textContent="📚 Alle chats";
+ all.onclick=()=>{
+  selectedFolder=null;
+  renderLists();
+ };
+ fl.append(all);
+
  folders.forEach(f=>{
-  const el=document.createElement("div");el.className="folderitem"+(selectedFolder===f.id?" active":"");
-  el.textContent="📁 "+f.name;el.onclick=()=>{selectedFolder=f.id;renderLists();};fl.append(el);
+  const el=document.createElement("div");
+  el.className="folderitem"+(selectedFolder===f.id?" active":"");
+  el.textContent="📁 "+f.name;
+  el.onclick=()=>{
+   selectedFolder=f.id;
+   renderLists();
+  };
+  fl.append(el);
  });
 }
+
 function renderChat(){
  messages.replaceChildren();
  const c=activeChat();
- if(!c||!c.messages.length){welcome.style.display="block";return;}
+
+ if(!c||!c.messages.length){
+  welcome.style.display="block";
+  return;
+ }
+
  welcome.style.display="none";
- c.messages.forEach(m=>addMessage(m.content,m.role==="user"?"user":"bot",false));
+
+ c.messages.forEach(m=>{
+  if(m.imageId){
+   addSavedImageMessage(m);
+  }else{
+   addMessage(m.content,m.role==="user"?"user":"bot",false);
+  }
+ });
+
  chat.scrollTop=chat.scrollHeight;
 }
+
 function addMessage(text,type,store=true){
  welcome.style.display="none";
- const div=document.createElement("div");div.className="message "+type;
- if(type==="user")div.textContent=text;
- else renderAnswer(div,text);
- messages.append(div);chat.scrollTop=chat.scrollHeight;
- if(store){const c=activeChat();if(c){c.messages.push({role:type==="user"?"user":"assistant",content:text});save();}}
+
+ const div=document.createElement("div");
+ div.className="message "+type;
+
+ if(type==="user"){
+  div.textContent=text;
+ }else{
+  renderAnswer(div,text);
+ }
+
+ messages.append(div);
+ chat.scrollTop=chat.scrollHeight;
+
+ if(store){
+  const c=activeChat();
+  if(c){
+   c.messages.push({
+    role:type==="user"?"user":"assistant",
+    content:text
+   });
+   save();
+  }
+ }
+
  return div;
 }
+
 function addSafeLink(parent,label,url){
  try{
-  const u=new URL(url);if(!["http:","https:"].includes(u.protocol))throw 0;
-  const a=document.createElement("a");a.href=u.href;a.textContent=label;a.target="_blank";a.rel="noopener noreferrer";parent.append(a);
- }catch(e){parent.append(document.createTextNode(label));}
+  const u=new URL(url);
+  if(!["http:","https:"].includes(u.protocol))throw new Error("Ongeldige link");
+
+  const a=document.createElement("a");
+  a.href=u.href;
+  a.textContent=label;
+  a.target="_blank";
+  a.rel="noopener noreferrer";
+  parent.append(a);
+ }catch(e){
+  parent.append(document.createTextNode(label));
+ }
 }
+
 function appendLinks(parent,text){
  const re=/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+)/g;
  let pos=0,m;
+
  while((m=re.exec(text))){
   parent.append(document.createTextNode(text.slice(pos,m.index)));
-  if(m[1])addSafeLink(parent,m[1],m[2]);
-  else{
+
+  if(m[1]){
+   addSafeLink(parent,m[1],m[2]);
+  }else{
    let url=m[3],punct="";
-   while(/[.,!?;:]$/.test(url)){punct=url.slice(-1)+punct;url=url.slice(0,-1);}
-   addSafeLink(parent,url,url);if(punct)parent.append(document.createTextNode(punct));
+   while(/[.,!?;:]$/.test(url)){
+    punct=url.slice(-1)+punct;
+    url=url.slice(0,-1);
+   }
+   addSafeLink(parent,url,url);
+   if(punct)parent.append(document.createTextNode(punct));
   }
+
   pos=re.lastIndex;
  }
+
  parent.append(document.createTextNode(text.slice(pos)));
 }
+
 function copyButton(text){
- const b=document.createElement("button");b.className="copy-button";b.textContent="📋 Kopiëren";
- b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent="✓ Gekopieerd!";}catch(e){b.textContent="Kopiëren mislukt";}};
+ const b=document.createElement("button");
+ b.className="copy-button";
+ b.textContent="📋 Kopiëren";
+
+ b.onclick=async()=>{
+  try{
+   await navigator.clipboard.writeText(text);
+   b.textContent="✓ Gekopieerd!";
+  }catch(e){
+   b.textContent="Kopiëren mislukt";
+  }
+ };
+
  return b;
 }
+
 function renderAnswer(container,text){
  container.replaceChildren();
+
  const re=/```([a-zA-Z0-9_-]*)\s*\n([\s\S]*?)```/g;
  let pos=0,m,hasCode=false;
+
  while((m=re.exec(text))){
-  hasCode=true;appendLinks(container,text.slice(pos,m.index));
-  const wrap=document.createElement("div");wrap.className="code-block";
-  const head=document.createElement("div");head.className="code-heading";
-  const lang=document.createElement("span");lang.textContent=m[1]||"CODE";
+  hasCode=true;
+  appendLinks(container,text.slice(pos,m.index));
+
+  const wrap=document.createElement("div");
+  wrap.className="code-block";
+
+  const head=document.createElement("div");
+  head.className="code-heading";
+
+  const lang=document.createElement("span");
+  lang.textContent=m[1]||"CODE";
+
   head.append(lang,copyButton(m[2]));
-  const pre=document.createElement("pre");const code=document.createElement("code");code.textContent=m[2];pre.append(code);
-  wrap.append(head,pre);container.append(wrap);pos=re.lastIndex;
+
+  const pre=document.createElement("pre");
+  const code=document.createElement("code");
+  code.textContent=m[2];
+  pre.append(code);
+
+  wrap.append(head,pre);
+  container.append(wrap);
+  pos=re.lastIndex;
  }
+
  appendLinks(container,text.slice(pos));
- if(hasCode||/\b(gedicht|rijmpje|liedje)\b/i.test(text))container.append(copyButton(text));
+
+ if(hasCode||/\b(gedicht|rijmpje|liedje)\b/i.test(text)){
+  container.append(copyButton(text));
+ }
 }
+
 function isImageRequest(text){
  return /\b(maak|genereer|teken|creëer|creeer)\b/i.test(text) &&
         /\b(afbeelding|plaatje|illustratie|tekening|foto)\b/i.test(text);
 }
+
+/* AFBEELDINGEN KOPIËREN EN DOWNLOADEN */
+
+async function copyImageBlob(blob,button){
+ const original=button.textContent;
+ button.disabled=true;
+ button.textContent="Kopiëren...";
+
+ try{
+  if(!navigator.clipboard||!window.ClipboardItem){
+   throw new Error("Niet ondersteund");
+  }
+
+  const bitmap=await createImageBitmap(blob);
+  const canvas=document.createElement("canvas");
+  canvas.width=bitmap.width;
+  canvas.height=bitmap.height;
+
+  const ctx=canvas.getContext("2d");
+  ctx.drawImage(bitmap,0,0);
+  bitmap.close();
+
+  const png=await new Promise((resolve,reject)=>{
+   canvas.toBlob(result=>{
+    if(result)resolve(result);
+    else reject(new Error("Omzetten mislukt"));
+   },"image/png");
+  });
+
+  await navigator.clipboard.write([
+   new ClipboardItem({"image/png":png})
+  ]);
+
+  button.textContent="✓ Gekopieerd!";
+ }catch(e){
+  button.textContent="Kopiëren niet ondersteund";
+ }finally{
+  button.disabled=false;
+  setTimeout(()=>{
+   if(button.isConnected)button.textContent=original;
+  },2500);
+ }
+}
+
+function addImageActions(container,blob,url){
+ const actions=document.createElement("div");
+ actions.className="image-actions";
+
+ const download=document.createElement("a");
+ download.href=url;
+ download.download="wastama-afbeelding.jpg";
+ download.textContent="⬇ Afbeelding downloaden";
+
+ const copy=document.createElement("button");
+ copy.type="button";
+ copy.textContent="📋 Afbeelding kopiëren";
+ copy.onclick=()=>copyImageBlob(blob,copy);
+
+ actions.append(download,copy);
+ container.append(actions);
+}
+
+async function getImageById(imageId){
+ const db=await openDB();
+
+ return new Promise((resolve,reject)=>{
+  const req=db.transaction("images","readonly")
+   .objectStore("images")
+   .get(imageId);
+
+  req.onsuccess=()=>resolve(req.result||null);
+  req.onerror=()=>reject(req.error);
+ });
+}
+
+async function addSavedImageMessage(message){
+ const div=document.createElement("div");
+ div.className="message bot";
+ div.textContent=message.content||"🎨 Afbeelding gemaakt:";
+
+ messages.append(div);
+
+ try{
+  const item=await getImageById(message.imageId);
+
+  if(!item||!item.blob){
+   const note=document.createElement("p");
+   note.className="empty";
+   note.textContent="Deze afbeelding is niet meer beschikbaar in je afbeeldingenbibliotheek.";
+   div.append(note);
+   return;
+  }
+
+  const url=URL.createObjectURL(item.blob);
+
+  const img=document.createElement("img");
+  img.src=url;
+  img.className="generated-image";
+  img.alt=item.prompt||"WASTAMA AI afbeelding";
+
+  div.append(img);
+  addImageActions(div,item.blob,url);
+ }catch(e){
+  const note=document.createElement("p");
+  note.className="empty";
+  note.textContent="De afbeelding kon niet worden geladen.";
+  div.append(note);
+ }
+
+ chat.scrollTop=chat.scrollHeight;
+}
+
+/* CHAT VERSTUREN */
+
 async function sendMessage(){
- const text=input.value.trim();if(!text||busy)return;
- const c=activeChat();if(!c)return;
- addMessage(text,"user");input.value="";
- busy=true;send.disabled=true;
- const answer=addMessage(isImageRequest(text)?"🎨 Ik maak je afbeelding...":"","bot",false);
+ const text=input.value.trim();
+ if(!text||busy)return;
+
+ const c=activeChat();
+ if(!c)return;
+
+ addMessage(text,"user");
+ input.value="";
+
+ busy=true;
+ send.disabled=true;
+
+ const answer=addMessage(
+  isImageRequest(text)?"🎨 Ik maak je afbeelding...":"",
+  "bot",
+  false
+ );
+
  try{
   if(isImageRequest(text)){
-   const r=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:text})});
-   if(!r.ok){let d={};try{d=await r.json()}catch(e){}throw new Error(d.error||"Afbeelding maken is niet gelukt.");}
-   const blob=await r.blob();
-   if(!blob.type.startsWith("image/"))throw new Error("De server stuurde geen afbeelding.");
-   await saveImage(blob,text);
-   const url=URL.createObjectURL(blob);
-   answer.textContent="Je afbeelding is klaar! 💙";
-   const img=document.createElement("img");img.src=url;img.className="generated-image";img.alt=text;answer.append(img);
-   const download=document.createElement("a");download.href=url;download.download="wastama-afbeelding.png";download.textContent="Afbeelding downloaden";download.style.display="block";download.style.marginTop="10px";download.style.color="#75c5ff";answer.append(download);
-   c.messages.push({role:"assistant",content:"🎨 Afbeelding gemaakt: "+text});
-   save();
-  }else{
-   const history=c.messages.slice(-12).map(m=>({role:m.role,content:m.content}));
-   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,history})});
-   if(!response.ok){let d={};try{d=await response.json()}catch(e){}throw new Error(d.error||"De AI-server antwoordde niet.");}
-   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",full="";
-   function line(s){
-    if(!s.startsWith("data:"))return;
-    const data=s.slice(5).trim();if(!data||data==="[DONE]")return;
-    try{const p=JSON.parse(data);const piece=p.response??p.choices?.[0]?.delta?.content??"";if(piece){full+=piece;answer.textContent=full;chat.scrollTop=chat.scrollHeight;}}catch(e){}
+   const r=await fetch("/api/image",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({prompt:text})
+   });
+
+   if(!r.ok){
+    let d={};
+    try{d=await r.json();}catch(e){}
+    throw new Error(d.error||"Afbeelding maken is niet gelukt.");
    }
-   while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split("\n");buffer=lines.pop()||"";lines.forEach(line);}
-   buffer+=decoder.decode();if(buffer.trim())line(buffer);
-   if(!full.trim())throw new Error("De AI heeft geen antwoord gestuurd.");
-   renderAnswer(answer,full);c.messages.push({role:"assistant",content:full});
-   if(c.title==="Nieuwe chat")await setAutomaticTitle(c,text,full);
-   c.updatedAt=Date.now();save();renderLists();
+
+   const blob=await r.blob();
+
+   if(!blob.type.startsWith("image/")){
+    throw new Error("De server stuurde geen afbeelding.");
+   }
+
+   const imageId=await saveImage(blob,text);
+   const url=URL.createObjectURL(blob);
+
+   answer.textContent="Je afbeelding is klaar! 💙";
+
+   const img=document.createElement("img");
+   img.src=url;
+   img.className="generated-image";
+   img.alt=text;
+   answer.append(img);
+
+   addImageActions(answer,blob,url);
+
+   c.messages.push({
+    role:"assistant",
+    content:"🎨 Afbeelding gemaakt: "+text,
+    imageId:imageId
+   });
+
+   c.updatedAt=Date.now();
+   save();
+
+  }else{
+   const history=c.messages.slice(-12).map(m=>({
+    role:m.role,
+    content:m.content
+   }));
+
+   const response=await fetch("/api/chat",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+     message:text,
+     history:history
+    })
+   });
+
+   if(!response.ok){
+    let d={};
+    try{d=await response.json();}catch(e){}
+    throw new Error(d.error||"De AI-server antwoordde niet.");
+   }
+
+   const reader=response.body.getReader();
+   const decoder=new TextDecoder();
+   let buffer="";
+   let full="";
+
+   function processLine(s){
+    if(!s.startsWith("data:"))return;
+
+    const data=s.slice(5).trim();
+    if(!data||data==="[DONE]")return;
+
+    try{
+     const p=JSON.parse(data);
+     const piece=p.response??p.choices?.[0]?.delta?.content??"";
+
+     if(piece){
+      full+=piece;
+      answer.textContent=full;
+      chat.scrollTop=chat.scrollHeight;
+     }
+    }catch(e){}
+   }
+
+   while(true){
+    const {value,done}=await reader.read();
+    if(done)break;
+
+    buffer+=decoder.decode(value,{stream:true});
+    const lines=buffer.split("\n");
+    buffer=lines.pop()||"";
+    lines.forEach(processLine);
+   }
+
+   buffer+=decoder.decode();
+   if(buffer.trim())processLine(buffer);
+
+   if(!full.trim()){
+    throw new Error("De AI heeft geen antwoord gestuurd.");
+   }
+
+   renderAnswer(answer,full);
+
+   c.messages.push({
+    role:"assistant",
+    content:full
+   });
+
+   if(c.title==="Nieuwe chat"){
+    await setAutomaticTitle(c,text,full);
+   }
+
+   c.updatedAt=Date.now();
+   save();
+   renderLists();
   }
- }catch(e){answer.textContent="Oeps! "+e.message;}
- finally{busy=false;send.disabled=false;input.focus();}
+
+ }catch(e){
+  answer.textContent="Oeps! "+e.message;
+ }finally{
+  busy=false;
+  send.disabled=false;
+  input.focus();
+ }
 }
+
+/* AUTOMATISCHE CHATTITEL */
+
 async function setAutomaticTitle(c,question,answer){
  let title=question.replace(/\s+/g," ").trim();
- if(title.length>32)title=title.slice(0,32).trim()+"…";
+
+ if(title.length>32){
+  title=title.slice(0,32).trim()+"…";
+ }
+
  c.title=title||"Nieuwe chat";
+
  try{
-  const r=await fetch("/api/title",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,answer})});
-  if(r.ok){const d=await r.json();if(d.title)c.title=String(d.title).slice(0,45);}
+  const r=await fetch("/api/title",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({question,answer})
+  });
+
+  if(r.ok){
+   const d=await r.json();
+   if(d.title)c.title=String(d.title).slice(0,45);
+  }
  }catch(e){}
- save();renderLists();
+
+ save();
+ renderLists();
 }
+
+/* MAPPEN */
+
 function createFolder(){
- const name=prompt("Hoe wil je de map noemen?");if(!name||!name.trim())return;
- folders.push({id:id(),name:name.trim().slice(0,35)});save();renderLists();
+ const name=prompt("Hoe wil je de map noemen?");
+ if(!name||!name.trim())return;
+
+ folders.push({
+  id:id(),
+  name:name.trim().slice(0,35)
+ });
+
+ save();
+ renderLists();
 }
+
 function moveChat(){
- const c=activeChat();if(!c)return;
+ const c=activeChat();
+ if(!c)return;
+
  const choices=["Geen map",...folders.map(f=>f.name)];
- const answer=prompt("Naar welke map wil je deze chat verplaatsen?\n"+choices.map((x,i)=>(i+1)+". "+x).join("\n"));
+
+ const answer=prompt(
+  "Naar welke map wil je deze chat verplaatsen?\n"+
+  choices.map((x,i)=>(i+1)+". "+x).join("\n")
+ );
+
  if(answer===null)return;
+
  const n=Number(answer);
- if(!Number.isInteger(n)||n<1||n>choices.length){alert("Kies een geldig nummer.");return;}
- c.folderId=n===1?null:folders[n-2].id;save();renderLists();
+
+ if(!Number.isInteger(n)||n<1||n>choices.length){
+  alert("Kies een geldig nummer.");
+  return;
+ }
+
+ c.folderId=n===1?null:folders[n-2].id;
+ save();
+ renderLists();
 }
+
+/* AFBEELDINGENBIBLIOTHEEK */
+
 const DB_NAME="wastama_image_library";
+
 function openDB(){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open(DB_NAME,1);
-  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("images"))req.result.createObjectStore("images",{keyPath:"id"});};
-  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+
+  req.onupgradeneeded=()=>{
+   if(!req.result.objectStoreNames.contains("images")){
+    req.result.createObjectStore("images",{keyPath:"id"});
+   }
+  };
+
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
  });
 }
+
 async function saveImage(blob,promptText){
- const db=await openDB();return new Promise((resolve,reject)=>{
+ const db=await openDB();
+ const imageId=id();
+
+ return new Promise((resolve,reject)=>{
   const tx=db.transaction("images","readwrite");
-  tx.objectStore("images").put({id:id(),blob,prompt:promptText,date:Date.now()});
-  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+
+  tx.objectStore("images").put({
+   id:imageId,
+   blob:blob,
+   prompt:promptText,
+   date:Date.now()
+  });
+
+  tx.oncomplete=()=>resolve(imageId);
+  tx.onerror=()=>reject(tx.error);
+  tx.onabort=()=>reject(tx.error||new Error("Opslaan afgebroken"));
  });
 }
+
 async function getImages(){
- const db=await openDB();return new Promise((resolve,reject)=>{
-  const req=db.transaction("images","readonly").objectStore("images").getAll();
-  req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);
+ const db=await openDB();
+
+ return new Promise((resolve,reject)=>{
+  const req=db.transaction("images","readonly")
+   .objectStore("images")
+   .getAll();
+
+  req.onsuccess=()=>resolve(req.result||[]);
+  req.onerror=()=>reject(req.error);
  });
 }
+
 async function deleteImage(imageId){
- const db=await openDB();return new Promise((resolve,reject)=>{
-  const tx=db.transaction("images","readwrite");tx.objectStore("images").delete(imageId);
-  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+ const db=await openDB();
+
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("images","readwrite");
+  tx.objectStore("images").delete(imageId);
+
+  tx.oncomplete=resolve;
+  tx.onerror=()=>reject(tx.error);
  });
 }
+
 async function showGallery(){
  document.getElementById("galleryModal").style.display="flex";
- const gallery=document.getElementById("gallery");gallery.replaceChildren();
+
+ const gallery=document.getElementById("gallery");
+ gallery.replaceChildren();
+
  const empty=document.getElementById("galleryEmpty");
+
  try{
-  const items=await getImages();empty.style.display=items.length?"none":"block";
+  const items=await getImages();
+
+  empty.style.display=items.length?"none":"block";
+
   items.sort((a,b)=>b.date-a.date).forEach(item=>{
-   const box=document.createElement("div"),img=document.createElement("img");
-   const url=URL.createObjectURL(item.blob);img.src=url;img.alt=item.prompt;
-   const caption=document.createElement("div");caption.className="empty";caption.textContent=item.prompt;
-   const download=document.createElement("button");download.textContent="Download";download.onclick=()=>{const a=document.createElement("a");a.href=url;a.download="wastama-afbeelding.png";a.click();};
-   const del=document.createElement("button");del.textContent="Verwijderen";del.className="secondary";del.onclick=async()=>{await deleteImage(item.id);showGallery();};
-   box.append(img,caption,download,del);gallery.append(box);
+   const box=document.createElement("div");
+   const img=document.createElement("img");
+
+   const url=URL.createObjectURL(item.blob);
+
+   img.src=url;
+   img.alt=item.prompt||"WASTAMA afbeelding";
+
+   const caption=document.createElement("div");
+   caption.className="empty";
+   caption.textContent=item.prompt||"Afbeelding";
+
+   const download=document.createElement("button");
+   download.textContent="⬇ Downloaden";
+   download.onclick=()=>{
+    const a=document.createElement("a");
+    a.href=url;
+    a.download="wastama-afbeelding.jpg";
+    a.click();
+   };
+
+   const copy=document.createElement("button");
+   copy.textContent="📋 Kopiëren";
+   copy.className="secondary";
+   copy.onclick=()=>copyImageBlob(item.blob,copy);
+
+   const del=document.createElement("button");
+   del.textContent="Verwijderen";
+   del.className="secondary";
+   del.onclick=async()=>{
+    await deleteImage(item.id);
+    showGallery();
+   };
+
+   box.append(img,caption,download,copy,del);
+   gallery.append(box);
   });
- }catch(e){empty.textContent="De afbeeldingenbibliotheek kon niet worden geopend.";}
+
+ }catch(e){
+  empty.textContent="De afbeeldingenbibliotheek kon niet worden geopend.";
+  empty.style.display="block";
+ }
 }
+
+/* KNOPPEN EN START */
+
 document.getElementById("newChat").onclick=createChat;
 document.getElementById("newFolder").onclick=createFolder;
 document.getElementById("moveChat").onclick=moveChat;
 document.getElementById("showGallery").onclick=showGallery;
-document.getElementById("closeGallery").onclick=()=>document.getElementById("galleryModal").style.display="none";
-document.getElementById("toggleSidebar").onclick=()=>sidebar.classList.toggle("collapsed");
+
+document.getElementById("closeGallery").onclick=()=>{
+ document.getElementById("galleryModal").style.display="none";
+};
+
+document.getElementById("toggleSidebar").onclick=()=>{
+ sidebar.classList.toggle("collapsed");
+};
+
 document.getElementById("send").onclick=sendMessage;
-input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
+
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+});
+
 load();
 </script>
 </body>
