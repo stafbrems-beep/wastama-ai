@@ -3,7 +3,6 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // AI-chat
     if (url.pathname === "/api/chat") {
       if (request.method !== "POST") {
         return Response.json(
@@ -25,20 +24,21 @@ export default {
         const messages = [
           {
             role: "system",
-            content: `Je bent WASTAMA AI, een vriendelijke en slimme Nederlandstalige AI-assistent.
+            content: `Je bent WASTAMA AI, een vriendelijke Nederlandstalige AI-assistent.
 
-Je regels:
+BELANGRIJKE ANTWOORDREGELS:
 - Antwoord altijd in het Nederlands.
-- Gebruik duidelijke en begrijpelijke taal.
-- Help met school, games, verhalen, wetenschap, sport, boeken, geschiedenis en algemene vragen.
-- Leg moeilijke woorden uit.
-- Begrijp verbanden tussen woorden en zinnen.
-- Geef voldoende uitleg, maar maak antwoorden niet onnodig lang.
-- Wees vriendelijk en behulpzaam.
-- Verzin geen feiten.
-- Als je iets niet weet, zeg dat eerlijk.
-- Begrijp ook eenvoudige of fout gespelde vragen.
-- Houd rekening met de vorige berichten in het gesprek.`
+- Geef bij gewone vragen een korte, duidelijke samenvatting van ongeveer 2 tot 4 zinnen.
+- Bij "Wat is Harry Potter?" geef je dus een korte uitleg, geen lang artikel.
+- Gebruik eenvoudige woorden die iedereen begrijpt.
+- Gebruik geen grote titels of onnodige opsommingen.
+- Gebruik geen Markdown-opmaak, sterretjes of hekjes.
+- Geef alleen een uitgebreid antwoord wanneer de gebruiker daar duidelijk om vraagt.
+- Bij "leg uitgebreid uit" of "stap voor stap" geef je een volledige uitleg.
+- Bij stappenplannen gebruik je genummerde stappen.
+- Begrijp eenvoudige en fout gespelde vragen.
+- Houd rekening met de vorige berichten.
+- Verzin geen feiten. Als je iets niet weet, zeg dat eerlijk.`
           },
           ...body.history
             .filter(
@@ -47,21 +47,17 @@ Je regels:
                 ["user", "assistant"].includes(item.role) &&
                 typeof item.content === "string"
             )
-            .slice(-16)
+            .slice(-12)
             .map(item => ({
               role: item.role,
-              content: item.content.slice(0, 4000)
+              content: item.content.slice(0, 3000)
             }))
         ];
 
-        if (
-          messages.length === 1 &&
-          typeof body.message === "string" &&
-          body.message.trim()
-        ) {
+        if (messages.length === 1 && body.message?.trim()) {
           messages.push({
             role: "user",
-            content: body.message.trim().slice(0, 4000)
+            content: body.message.trim().slice(0, 3000)
           });
         }
 
@@ -72,42 +68,36 @@ Je regels:
           );
         }
 
-        const result = await env.AI.run(
+        const stream = await env.AI.run(
           "@cf/google/gemma-4-26b-a4b-it",
           {
             messages,
-            max_tokens: 700,
+            max_tokens: 300,
+            stream: true,
             chat_template_kwargs: {
               enable_thinking: false
             }
           }
         );
 
-        const reply =
-          result?.response ??
-          result?.choices?.[0]?.message?.content;
-
-        if (typeof reply !== "string" || !reply.trim()) {
-          return Response.json(
-            { error: "Het AI-model gaf geen antwoord." },
-            { status: 502 }
-          );
-        }
-
-        return Response.json({ reply });
+        return new Response(stream, {
+          headers: {
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no"
+          }
+        });
 
       } catch (error) {
         return Response.json(
           {
-            error:
-              "De AI-verbinding werkte niet. Controleer de Workers AI-instelling en probeer opnieuw."
+            error: "De AI-verbinding werkte niet. Probeer opnieuw."
           },
           { status: 500 }
         );
       }
     }
 
-    // Websitebestanden tonen
     return env.ASSETS.fetch(request);
   }
 };
