@@ -226,12 +226,7 @@ function addMessage(text,type){
 
  const div=document.createElement("div");
  div.className="message "+type;
-
- if(type==="user"){
-  div.textContent=text;
- }else{
-  div.textContent=text;
- }
+ div.textContent=text;
 
  messages.appendChild(div);
  chat.scrollTop=chat.scrollHeight;
@@ -325,14 +320,17 @@ function appendTextWithLinks(parent,text){
  );
 }
 
-function renderAnswer(container,text){
+function renderAnswer(container,text,userPrompt){
  container.replaceChildren();
 
  const pattern=/```([a-zA-Z0-9_-]*)\s*\n([\s\S]*?)```/g;
  let lastIndex=0;
  let match;
+ let hasCode=false;
 
  while((match=pattern.exec(text))!==null){
+  hasCode=true;
+
   const before=text.slice(lastIndex,match.index);
   appendTextWithLinks(container,before);
 
@@ -346,8 +344,8 @@ function renderAnswer(container,text){
   language.textContent=match[1] || "CODE";
 
   const code=match[2];
-
   const copyButton=makeCopyButton(code);
+
   heading.appendChild(language);
   heading.appendChild(copyButton);
 
@@ -365,7 +363,16 @@ function renderAnswer(container,text){
 
  appendTextWithLinks(container,text.slice(lastIndex));
 
- container.appendChild(makeCopyButton(text));
+ const asksForPoem =
+  /\b(gedicht|gedichtje|gedichten|rijm|rijmpje|rijmpjes|liedje|liedjes)\b/i.test(userPrompt);
+
+ const asksForCode =
+  /\b(code|html|javascript|css)\b/i.test(userPrompt) ||
+  /\b(maak|schrijf|bouw|genereer|programmeer)\b.{0,50}\b(game|spel|spelletje|website|pagina)\b/i.test(userPrompt);
+
+ if(hasCode || asksForCode || asksForPoem){
+  container.appendChild(makeCopyButton(text));
+ }
 }
 
 async function sendMessage(){
@@ -450,7 +457,7 @@ async function sendMessage(){
    throw new Error("De AI heeft geen antwoord gestuurd.");
   }
 
-  renderAnswer(answerBox,fullAnswer);
+  renderAnswer(answerBox,fullAnswer,text);
   history.push({role:"assistant",content:fullAnswer});
   chat.scrollTop=chat.scrollHeight;
 
