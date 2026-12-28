@@ -35,10 +35,15 @@ header{
  width:55px;
  height:55px;
  border-radius:50%;
- background:#087cff;
+ background:#102f55;
  display:grid;
  place-items:center;
- font-size:30px;
+ overflow:hidden;
+}
+.logo img{
+ width:100%;
+ height:100%;
+ object-fit:contain;
 }
 header h1{font-size:21px;margin:0}
 header p{font-size:12px;color:#a8c7eb;margin:4px 0}
@@ -52,8 +57,10 @@ main{
  margin:35px auto;
  max-width:500px;
 }
-.planet{
- font-size:85px;
+.mascot{
+ width:125px;
+ height:125px;
+ object-fit:contain;
  margin-bottom:10px;
 }
 .welcome h2{font-size:25px}
@@ -67,7 +74,7 @@ main{
  max-width:85%;
  padding:13px 16px;
  border-radius:17px;
- line-height:1.5;
+ line-height:1.6;
  white-space:pre-wrap;
  overflow-wrap:anywhere;
 }
@@ -122,7 +129,10 @@ button:disabled{opacity:.5}
 <body>
 <div class="app">
 <header>
- <div class="logo">🌍</div>
+ <div class="logo">
+  <img src="https://ct3yrdgy2gqk3s6y.canvacode.com/codelet/eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIiwia2lkIjoia2V5In0..6vyrTFg3chbIEi9b.QKyvXHjG1QQOREV0Wjkem0bMiKL4X1JP7T5VLZfBhXr0GX1LurC5dtWkn5wkNNiUdlV-YJ6Ih8_xfnndR1JGE3jJAi7vZCWeqHsmZouh4u2aYK1N6_TDf1r0n35XoEFOGn3oxkVYSy_3x_vRTvx_kXkAvyCyzkRrTKu48x6RiJV42Gz-C-cM4JrMls2I7XT-JePKCCuTLqjRHDq_Fo90245m6T502mVOf8lGPiYNKiIHa4KUx2pGbH1bvwnx2VHauH0TOXN9qDF9A8Vz7ZjtVfApe4gzXixHY3iVRZc1Uv0LJ2QMCiTi671snj0CjSfvhb118eUMgQ5c9DQAi9yxpAfS7MlJXtaWu2-yfRhZe6zhWduap0RamaJ2rgNcUJpWLvbjScF14e6N42dRwbZU_L1mfEI_6D0-LAGCofMUK09xakVAMXEcyaBLJv3w_gJCLpeXaFGBCFBp5UbYu6t85aTH_0n6Fxtr5J82P4Y7wnIoKZWbstTmefbGMA.LcsrCtV4J17NMnA7lMAaag/_assets/MAHd1OWnFpA/1"
+       alt="WASTAMA AI mannetje">
+ </div>
  <div>
   <h1>WASTAMA AI</h1>
   <p>Jouw slimme AI-assistent 💙</p>
@@ -131,11 +141,13 @@ button:disabled{opacity:.5}
 
 <main id="chat">
  <div class="welcome" id="welcome">
-  <div class="planet">🌍</div>
+  <img class="mascot"
+   src="https://ct3yrdgy2gqk3s6y.canvacode.com/codelet/eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIiwia2lkIjoia2V5In0..6vyrTFg3chbIEi9b.QKyvXHjG1QQOREV0Wjkem0bMiKL4X1JP7T5VLZfBhXr0GX1LurC5dtWkn5wkNNiUdlV-YJ6Ih8_xfnndR1JGE3jJAi7vZCWeqHsmZouh4u2aYK1N6_TDf1r0n35XoEFOGn3oxkVYSy_3x_vRTvx_kXkAvyCyzkRrTKu48x6RiJV42Gz-C-cM4JrMls2I7XT-JePKCCuTLqjRHDq_Fo90245m6T502mVOf8lGPiYNKiIHa4KUx2pGbH1bvwnx2VHauH0TOXN9qDF9A8Vz7ZjtVfApe4gzXixHY3iVRZc1Uv0LJ2QMCiTi671snj0CjSfvhb118eUMgQ5c9DQAi9yxpAfS7MlJXtaWu2-yfRhZe6zhWduap0RamaJ2rgNcUJpWLvbjScF14e6N42dRwbZU_L1mfEI_6D0-LAGCofMUK09xakVAMXEcyaBLJv3w_gJCLpeXaFGBCFBp5UbYu6t85aTH_0n6Fxtr5J82P4Y7wnIoKZWbstTmefbGMA.LcsrCtV4J17NMnA7lMAaag/_assets/MAHd1OWnFpA/1"
+   alt="WASTAMA AI mannetje">
   <h2>Hey! Ik ben WASTAMA AI!</h2>
   <p>
    Vraag me gerust alles!
-   Ik help je met school, games, verhalen,
+   Ik help met school, games, verhalen,
    wetenschap, sport en nog veel meer.
   </p>
  </div>
@@ -169,6 +181,16 @@ function addMessage(text,type){
  div.textContent=text;
  messages.appendChild(div);
  chat.scrollTop=chat.scrollHeight;
+ return div;
+}
+
+function cleanText(text){
+ return text
+  .replace(/\\([#*_[\](){}>])/g,"$1")
+  .replace(/^#{1,6}\s*/gm,"")
+  .replace(/\*\*(.*?)\*\*/g,"$1")
+  .replace(/\*(.*?)\*/g,"$1")
+  .trim();
 }
 
 async function sendMessage(){
@@ -181,10 +203,8 @@ async function sendMessage(){
  busy=true;
  send.disabled=true;
 
- const loading=document.createElement("div");
- loading.className="message bot";
- loading.textContent="WASTAMA AI denkt na... 💭";
- messages.appendChild(loading);
+ const answerBox=addMessage("","bot");
+ let fullAnswer="";
 
  try{
   const response=await fetch(API_ENDPOINT,{
@@ -192,27 +212,64 @@ async function sendMessage(){
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify({
     message:text,
-    history:history.slice(-20)
+    history:history.slice(-12)
    })
   });
 
-  const data=await response.json();
-
   if(!response.ok){
-   throw new Error(data.error || "Er ging iets mis.");
+   let errorData={};
+   try{errorData=await response.json()}catch(e){}
+   throw new Error(errorData.error || "Er ging iets mis.");
   }
 
-  if(typeof data.reply!=="string"){
-   throw new Error("Geen geldig AI-antwoord ontvangen.");
+  if(!response.body){
+   throw new Error("Je browser kan het antwoord niet ontvangen.");
   }
 
-  loading.remove();
-  addMessage(data.reply,"bot");
-  history.push({role:"assistant",content:data.reply});
+  const reader=response.body.getReader();
+  const decoder=new TextDecoder();
+  let buffer="";
+
+  while(true){
+   const {value,done}=await reader.read();
+   if(done)break;
+
+   buffer+=decoder.decode(value,{stream:true});
+   const lines=buffer.split("\n");
+   buffer=lines.pop() || "";
+
+   for(const line of lines){
+    if(!line.startsWith("data:"))continue;
+
+    const data=line.slice(5).trim();
+    if(!data || data==="[DONE]")continue;
+
+    try{
+     const part=JSON.parse(data);
+     const piece=
+      part.response ??
+      part.choices?.[0]?.delta?.content ??
+      "";
+
+     if(typeof piece==="string" && piece){
+      fullAnswer+=piece;
+      answerBox.textContent=cleanText(fullAnswer);
+      chat.scrollTop=chat.scrollHeight;
+     }
+    }catch(e){}
+   }
+  }
+
+  if(!fullAnswer.trim()){
+   throw new Error("De AI heeft geen antwoord gestuurd.");
+  }
+
+  fullAnswer=cleanText(fullAnswer);
+  answerBox.textContent=fullAnswer;
+  history.push({role:"assistant",content:fullAnswer});
 
  }catch(error){
-  loading.remove();
-  addMessage("Oeps! "+error.message,"bot");
+  answerBox.textContent="Oeps! "+error.message;
  }finally{
   busy=false;
   send.disabled=false;
