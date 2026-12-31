@@ -21,9 +21,18 @@ a{color:#75c5ff}
 .sidebutton:hover,.chatitem:hover{background:#1b416b}
 .sideheading{font-size:12px;color:#91afd2;margin:12px 5px 5px;white-space:nowrap}
 .chatlist{overflow-y:auto;flex:1}
-.chatitem{display:flex;align-items:center;gap:7px;padding:9px;border-radius:9px;cursor:pointer;color:#d9eaff;font-size:13px;margin:3px 0;white-space:nowrap}
+.chatitem{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:9px;color:#d9eaff;font-size:13px;margin:3px 0;position:relative}
 .chatitem.active{background:#174a7d}
+.chat-open{display:flex;align-items:center;gap:7px;flex:1;min-width:0;padding:4px 2px;cursor:pointer;white-space:nowrap;background:transparent;text-align:left;color:inherit}
 .chatname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.chat-menu-wrap{position:relative;flex-shrink:0}
+.chat-menu-button{background:transparent;color:#d9eaff;padding:5px 8px;font-size:19px;line-height:1;border-radius:7px}
+.chat-menu-button:hover{background:#31577f}
+.chat-menu{position:absolute;right:0;top:calc(100% + 5px);z-index:20;display:none;min-width:175px;padding:5px;background:#102b4b;border:1px solid #42658b;border-radius:10px;box-shadow:0 8px 24px #0008}
+.chat-menu.open{display:block}
+.chat-menu-option{display:block;width:100%;text-align:left;background:transparent;color:#e8f2ff;padding:10px;border-radius:7px;font-size:13px;white-space:nowrap}
+.chat-menu-option:hover{background:#244a72}
+.chat-menu-option.delete{color:#ffaaaa}
 .folderitem{color:#9fcaff;font-size:13px;padding:8px 5px;cursor:pointer;white-space:nowrap}
 .folderitem.active{background:#173c63;border-radius:8px}
 .main{flex:1;min-width:0;display:flex;flex-direction:column;height:100vh}
@@ -50,18 +59,17 @@ textarea{flex:1;resize:none;border:0;outline:none;background:transparent;color:#
 .footer{text-align:center;color:#829bbd;font-size:11px;padding:9px}
 .empty{color:#829bbd;font-size:13px;padding:8px}
 @media(max-width:700px){
-.sidebar{width:230px}
-.sidebar.collapsed{width:0}
-header{padding:8px}
-main{padding:12px}
-.composer-area{padding:8px}
+ .sidebar{width:230px}
+ .sidebar.collapsed{width:0}
+ header{padding:8px}
+ main{padding:12px}
+ .composer-area{padding:8px}
 }
 </style>
 </head>
 <body>
 
 <div class="app">
-
 <aside class="sidebar" id="sidebar">
 
  <div class="brand">
@@ -82,26 +90,18 @@ main{padding:12px}
 </aside>
 
 <section class="main">
-
  <header>
   <button class="secondary" id="toggleSidebar">☰</button>
   <h1>WASTAMA AI 💙</h1>
  </header>
 
  <main id="chat">
-
   <div class="welcome" id="welcome">
-   <img
-    class="mascot"
-    src="image_18e11626.png"
-    alt="WASTAMA planeetje"
-   >
+   <img class="mascot" src="image_18e11626.png" alt="WASTAMA planeetje">
    <h2>Hey! Ik ben WASTAMA AI!</h2>
    <p>Vraag me gerust alles! Ik help met school, games, verhalen, wetenschap, sport en nog veel meer.</p>
   </div>
-
   <div class="messages" id="messages"></div>
-
  </main>
 
  <div class="composer-area">
@@ -112,7 +112,6 @@ main{padding:12px}
  </div>
 
  <div class="footer">WASTAMA AI · Jouw slimme AI-assistent</div>
-
 </section>
 </div>
 
@@ -131,6 +130,7 @@ let folders=[];
 let activeChatId=null;
 let busy=false;
 let selectedFolder=null;
+let openMenuChatId=null;
 
 function id(){
  return Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -181,9 +181,79 @@ function createChat(){
  chats.unshift(c);
  activeChatId=c.id;
  selectedFolder=null;
+ openMenuChatId=null;
  save();
  renderAll();
  input.focus();
+}
+
+function renameChat(chatId){
+ const c=chats.find(x=>x.id===chatId);
+ if(!c)return;
+
+ closeChatMenus();
+
+ const newName=prompt("Geef deze chat een nieuwe naam:",c.title);
+
+ if(newName===null)return;
+
+ const cleanName=newName.trim();
+
+ if(!cleanName){
+  alert("De chatnaam mag niet leeg zijn.");
+  return;
+ }
+
+ c.title=cleanName.slice(0,60);
+ save();
+ renderLists();
+}
+
+function deleteChat(chatId){
+ const c=chats.find(x=>x.id===chatId);
+ if(!c)return;
+
+ closeChatMenus();
+
+ const confirmed=confirm('Wil je de chat "'+c.title+'" echt verwijderen?');
+
+ if(!confirmed)return;
+
+ chats=chats.filter(x=>x.id!==chatId);
+
+ if(activeChatId===chatId){
+  if(chats.length){
+   activeChatId=chats[0].id;
+  }else{
+   activeChatId=null;
+  }
+ }
+
+ save();
+
+ if(!activeChatId){
+  createChat();
+ }else{
+  renderAll();
+ }
+}
+
+function closeChatMenus(){
+ openMenuChatId=null;
+ document.querySelectorAll(".chat-menu").forEach(menu=>{
+  menu.classList.remove("open");
+ });
+}
+
+function toggleChatMenu(chatId,menu){
+ const wasOpen=openMenuChatId===chatId;
+
+ closeChatMenus();
+
+ if(!wasOpen){
+  openMenuChatId=chatId;
+  menu.classList.add("open");
+ }
 }
 
 function renderAll(){
@@ -208,16 +278,64 @@ function renderLists(){
   const el=document.createElement("div");
   el.className="chatitem"+(c.id===activeChatId?" active":"");
 
+  const open=document.createElement("button");
+  open.className="chat-open";
+  open.type="button";
+
+  const icon=document.createElement("span");
+  icon.textContent="💬";
+
   const name=document.createElement("span");
   name.className="chatname";
   name.textContent=c.title;
 
-  el.append("💬",name);
-  el.onclick=()=>{
+  open.append(icon,name);
+
+  open.onclick=()=>{
+   closeChatMenus();
    activeChatId=c.id;
    renderAll();
   };
 
+  const wrap=document.createElement("div");
+  wrap.className="chat-menu-wrap";
+
+  const menuButton=document.createElement("button");
+  menuButton.className="chat-menu-button";
+  menuButton.type="button";
+  menuButton.textContent="⋮";
+  menuButton.title="Chatopties";
+  menuButton.setAttribute("aria-label","Chatopties");
+
+  const menu=document.createElement("div");
+  menu.className="chat-menu"+(openMenuChatId===c.id?" open":"");
+
+  const rename=document.createElement("button");
+  rename.className="chat-menu-option";
+  rename.type="button";
+  rename.textContent="✏️  Chatnaam wijzigen";
+  rename.onclick=e=>{
+   e.stopPropagation();
+   renameChat(c.id);
+  };
+
+  const remove=document.createElement("button");
+  remove.className="chat-menu-option delete";
+  remove.type="button";
+  remove.textContent="🗑️  Chat verwijderen";
+  remove.onclick=e=>{
+   e.stopPropagation();
+   deleteChat(c.id);
+  };
+
+  menuButton.onclick=e=>{
+   e.stopPropagation();
+   toggleChatMenu(c.id,menu);
+  };
+
+  menu.append(rename,remove);
+  wrap.append(menuButton,menu);
+  el.append(open,wrap);
   cl.append(el);
  });
 
@@ -228,6 +346,7 @@ function renderLists(){
  all.className="folderitem"+(!selectedFolder?" active":"");
  all.textContent="📚 Alle chats";
  all.onclick=()=>{
+  closeChatMenus();
   selectedFolder=null;
   renderLists();
  };
@@ -238,6 +357,7 @@ function renderLists(){
   el.className="folderitem"+(selectedFolder===f.id?" active":"");
   el.textContent="📁 "+f.name;
   el.onclick=()=>{
+   closeChatMenus();
    selectedFolder=f.id;
    renderLists();
   };
@@ -605,6 +725,12 @@ input.addEventListener("keydown",e=>{
  if(e.key==="Enter"&&!e.shiftKey){
   e.preventDefault();
   sendMessage();
+ }
+});
+
+document.addEventListener("click",e=>{
+ if(!e.target.closest(".chat-menu-wrap")){
+  closeChatMenus();
  }
 });
 
